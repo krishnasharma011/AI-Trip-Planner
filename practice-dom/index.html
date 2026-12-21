@@ -4,26 +4,49 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DOM Trip Planner Practice</title>
-    <link rel="stylesheet" href="style.css" />
+    <title>DOM Trip Planner Lab</title>
+    <link rel="stylesheet" href="styles.css" />
 </head>
 
 <body>
     <header class="navbar">
         <h1 id="app-title">WanderPlan DOM Lab</h1>
-        <span id="trip-count">2 Trips</span>
+        <span id="trip-count">1 Trip</span>
     </header>
 
     <main class="container">
+        <form id="trip-form" class="trip-form">
+            <h2>Plan a New Trip</h2>
+            <div class="form-row">
+                <input type="text" id="dest-input" placeholder="Destination (e.g. Goa)" />
+                <input type="number" id="days-input" placeholder="Days" />
+                <input type="number" id="budget-input" placeholder="Budget (₹)" />
+                <select id="pref-input">
+                    <option value="Adventure">Adventure</option>
+                    <option value="Relaxed">Relaxed</option>
+                    <option value="Culture">Culture</option>
+                </select>
+                <button type="submit" class="btn-primary">Add Trip</button>
+            </div>
+            <p id="form-error" class="error-msg"></p>
+        </form>
+
+        <input type="text" id="search-input" class="search-box" placeholder="Search saved trips by destination..." />
+
         <section id="trips-grid" class="trips-grid">
-            <article class="trip-card">
+            <article class="trip-card" data-id="1" data-days="4" data-budget="20000" data-pref="Relaxed">
                 <h2 class="trip-dest">Goa</h2>
-                <p class="trip-meta">4 Days • ₹20000</p>
+                <p class="trip-meta">4 Days • ₹20000 • Relaxed</p>
+                <div class="card-actions">
+                    <button type="button" class="edit-btn">+₹2000 Budget</button>
+                    <button type="button" class="delete-btn">Delete</button>
+                    <button type="button" class="plan-btn">View Plan</button>
+                </div>
             </article>
-            <article class="trip-card">
-                <h2 class="trip-dest">Manali</h2>
-                <p class="trip-meta">5 Days • ₹25000</p>
-            </article>
+        </section>
+        <section class="trip-form" style="margin-top: 20px;">
+            <h2 id="itinerary-title">Click "View Plan" on a trip to see its itinerary</h2>
+            <ul id="itinerary-list" style="padding-left: 20px; line-height: 1.8;"></ul>
         </section>
     </main>
 

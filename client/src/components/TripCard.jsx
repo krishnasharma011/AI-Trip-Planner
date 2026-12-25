@@ -1,22 +1,38 @@
+
 function TripCard({ trip, onDelete }) {
-    const { destination, startLocation, days, totalBudget, preference } = trip;
+    const {
+        id,
+        destination,
+        startLocation,
+        days,
+        travelers,
+        totalBudget,
+        preference,
+        startDate,
+        endDate,
+        description
+    } = trip;
 
     return (
         <article className="trip-card">
             <h3>{destination}</h3>
 
-            <p>{startLocation} → {destination}</p>
-
             <p>
-                {days} Days • ₹{totalBudget} • {preference}
+                {startLocation} → {destination}
             </p>
 
-            <button
-                type="button"
-                className="delete-btn"
-                onClick={() => onDelete(trip.id)}
-            >
-                Delete
+            <p>
+                {days} Days • {travelers} Travelers • ₹{totalBudget} • {preference}
+            </p>
+
+            <p>
+                {startDate} → {endDate}
+            </p>
+
+            {description && <p>{description}</p>}
+
+            <button onClick={() => onDelete(id)}>
+                Delete Trip
             </button>
         </article>
     );

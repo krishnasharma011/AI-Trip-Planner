@@ -9,11 +9,17 @@ function Navbar() {
             </NavLink>
 
             <div className="nav-links">
-                <NavLink to="/dashboard">
+                <NavLink
+                    to="/dashboard"
+                    className={({ isActive }) => isActive ? "active" : ""}
+                >
                     Dashboard
                 </NavLink>
 
-                <NavLink to="/create">
+                <NavLink
+                    to="/create"
+                    className={({ isActive }) => isActive ? "active" : ""}
+                >
                     + Plan Trip
                 </NavLink>
             </div>

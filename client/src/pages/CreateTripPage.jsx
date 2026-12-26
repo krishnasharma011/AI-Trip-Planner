@@ -14,7 +14,10 @@ function CreateTripPage({ onAddTrip }) {
         <section className="create-trip-page">
             <h2>Create a New Trip</h2>
 
-            <TripForm onAddTrip={handleCreate} />
+            <TripForm
+                onSubmitTrip={handleCreate}
+                submitLabel="Create Trip"
+            />
         </section>
     );
 }

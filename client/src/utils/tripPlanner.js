@@ -1,5 +1,23 @@
 
 export function getBudgetRecommendation(trip) {
+    if (
+        !trip ||
+        trip.travelers <= 0 ||
+        trip.days <= 0 ||
+        trip.totalBudget <= 0
+    ) {
+        return {
+            tier: "N/A",
+            perPersonPerDay: 0,
+            breakdown: {
+                Stay: 0,
+                Food: 0,
+                Transport: 0,
+                Activities: 0
+            },
+            tip: "Please enter valid trip details."
+        };
+    }
     const perPersonPerDay = Math.round(
         trip.totalBudget / (trip.travelers * trip.days)
     );
@@ -72,7 +90,17 @@ export function generateBasicItinerary(trip) {
         let title;
         let activities;
 
-        if (day === 1) {
+        if (trip.days === 1) {
+            title = "One-Day Trip";
+
+            activities = [
+                `Travel from ${trip.startLocation} to ${trip.destination}`,
+                "Explore local attractions",
+                "Enjoy local food and sightseeing",
+                "Shop for souvenirs",
+                `Return to ${trip.startLocation}`
+            ];
+        } else if (day === 1) {
             title = "Arrival & Exploration";
 
             activities = [

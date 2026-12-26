@@ -31,6 +31,8 @@ function TripForm({
         } else {
             setFormData(emptyForm);
         }
+
+        setError("");
     }, [initialData]);
 
     function handleChange(e) {
@@ -40,6 +42,8 @@ function TripForm({
             ...prev,
             [name]: value
         }));
+
+        setError("");
     }
 
     function handleSubmit(e) {
@@ -74,11 +78,11 @@ function TripForm({
         }
 
         const diffMs =
-            new Date(formData.endDate) - new Date(formData.startDate);
+            new Date(formData.endDate) -
+            new Date(formData.startDate);
 
-        const days = Math.round(
-            diffMs / (1000 * 60 * 60 * 24)
-        ) + 1;
+        const days =
+            Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
 
         onSubmitTrip({
             ...formData,
@@ -97,7 +101,6 @@ function TripForm({
 
     return (
         <form onSubmit={handleSubmit} className="trip-form">
-
             <h2>{initialData ? "Edit Trip" : "Create New Trip"}</h2>
 
             <input
@@ -106,6 +109,7 @@ function TripForm({
                 placeholder="Destination"
                 value={formData.destination}
                 onChange={handleChange}
+                required
             />
 
             <input
@@ -114,6 +118,7 @@ function TripForm({
                 placeholder="Starting Location"
                 value={formData.startLocation}
                 onChange={handleChange}
+                required
             />
 
             <label>Start Date</label>
@@ -122,6 +127,7 @@ function TripForm({
                 name="startDate"
                 value={formData.startDate}
                 onChange={handleChange}
+                required
             />
 
             <label>End Date</label>
@@ -130,6 +136,8 @@ function TripForm({
                 name="endDate"
                 value={formData.endDate}
                 onChange={handleChange}
+                min={formData.startDate}
+                required
             />
 
             <input
@@ -139,6 +147,7 @@ function TripForm({
                 placeholder="Number of Travelers"
                 value={formData.travelers}
                 onChange={handleChange}
+                required
             />
 
             <input
@@ -148,6 +157,7 @@ function TripForm({
                 placeholder="Total Budget"
                 value={formData.totalBudget}
                 onChange={handleChange}
+                required
             />
 
             <select
@@ -169,12 +179,12 @@ function TripForm({
                 onChange={handleChange}
             />
 
-            {error && <p className="error-msg">{error}</p>}
+            {error && <p className="error-box">{error}</p>}
 
             <button type="submit">{submitLabel}</button>
-
         </form>
     );
 }
 
 export default TripForm;
+

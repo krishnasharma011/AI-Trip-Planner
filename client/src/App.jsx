@@ -1,8 +1,9 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import TripCard from "./components/TripCard";
 import TripForm from "./components/TripForm";
+import Loader from "./components/Loader";
+import ErrorBox from "./components/ErrorBox";
 
 const initialTrips = [
   {
@@ -44,8 +45,43 @@ const initialTrips = [
 ];
 
 function App() {
-  const [trips, setTrips] = useState(initialTrips);
+  const [trips, setTrips] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Effect 1: Load trips from localStorage
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem("wanderplan_trips");
+
+        if (saved) {
+          setTrips(JSON.parse(saved));
+        } else {
+          setTrips(initialTrips);
+        }
+      } catch {
+        setError("Could not load saved trips.");
+      } finally {
+        setIsLoading(false);
+      }
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Effect 2: Save trips and update browser title
+  useEffect(() => {
+    if (!isLoading) {
+      localStorage.setItem(
+        "wanderplan_trips",
+        JSON.stringify(trips)
+      );
+
+      document.title = `WanderPlan (${trips.length} Trips)`;
+    }
+  }, [trips, isLoading]);
 
   function handleAddTrip(newTrip) {
     setTrips((prev) => [newTrip, ...prev]);
@@ -71,29 +107,37 @@ function App() {
 
         <TripForm onAddTrip={handleAddTrip} />
 
+        <ErrorBox message={error} />
+
         <section className="my-trips">
           <h2>My Trips ({trips.length})</h2>
 
-          <input
-            type="text"
-            placeholder="Search destination..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
+          {isLoading ? (
+            <Loader message="Loading your trips..." />
+          ) : (
+            <>
+              <input
+                type="text"
+                placeholder="Search destination..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
 
-          <div className="trip-list">
-            {filteredTrips.length > 0 ? (
-              filteredTrips.map((trip) => (
-                <TripCard
-                  key={trip.id}
-                  trip={trip}
-                  onDelete={handleDeleteTrip}
-                />
-              ))
-            ) : (
-              <p>No trips found.</p>
-            )}
-          </div>
+              <div className="trip-list">
+                {filteredTrips.length > 0 ? (
+                  filteredTrips.map((trip) => (
+                    <TripCard
+                      key={trip.id}
+                      trip={trip}
+                      onDelete={handleDeleteTrip}
+                    />
+                  ))
+                ) : (
+                  <p>No trips found.</p>
+                )}
+              </div>
+            </>
+          )}
         </section>
       </main>
     </>

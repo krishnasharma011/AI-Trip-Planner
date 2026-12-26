@@ -15,34 +15,57 @@ function TripCard({ trip, onDelete }) {
         description
     } = trip;
 
+    function handleDeleteClick() {
+        const confirmed = window.confirm(
+            `Are you sure you want to delete your ${destination} trip?`
+        );
+
+        if (confirmed) {
+            onDelete(id);
+        }
+    }
+
     return (
         <article className="trip-card">
-            <h3>{destination}</h3>
+            <div className="trip-card-top">
+                <h3>{destination}</h3>
+                <span className="trip-badge">{preference}</span>
+            </div>
 
-            <p>
+            <p className="trip-route">
                 {startLocation} → {destination}
             </p>
 
-            <p>
-                {days} Days • {travelers} Travelers • ₹{totalBudget} • {preference}
+            <p className="trip-stats">
+                {days} {days === 1 ? "Day" : "Days"} • {travelers}{" "}
+                {travelers === 1 ? "Traveler" : "Travelers"} • ₹
+                {Number(totalBudget).toLocaleString("en-IN")}
             </p>
 
-            <p>
+            <p className="trip-dates">
                 {startDate} → {endDate}
             </p>
 
-            {description && <p>{description}</p>}
+            {description && (
+                <p className="trip-description">{description}</p>
+            )}
 
-            <Link
-                to={`/trips/${id}`}
-                className="details-link"
-            >
-                View Details
-            </Link>
+            <div className="trip-card-actions">
+                <Link
+                    to={`/trips/${id}`}
+                    className="details-link"
+                >
+                    View Details
+                </Link>
 
-            <button onClick={() => onDelete(id)}>
-                Delete Trip
-            </button>
+                <button
+                    type="button"
+                    onClick={handleDeleteClick}
+                    className="delete-trip-btn"
+                >
+                    Delete Trip
+                </button>
+            </div>
         </article>
     );
 }

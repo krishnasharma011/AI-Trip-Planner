@@ -55,7 +55,13 @@ function App() {
         const saved = localStorage.getItem("wanderplan_trips");
 
         if (saved) {
-          setTrips(JSON.parse(saved));
+          const parsedTrips = JSON.parse(saved);
+
+          if (Array.isArray(parsedTrips)) {
+            setTrips(parsedTrips);
+          } else {
+            setTrips(initialTrips);
+          }
         } else {
           setTrips(initialTrips);
         }

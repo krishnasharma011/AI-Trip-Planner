@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const emptyForm = {
     destination: "",
@@ -12,28 +12,29 @@ const emptyForm = {
     description: ""
 };
 
+function getInitialFormData(initialData) {
+    if (!initialData) {
+        return emptyForm;
+    }
+
+    return {
+        ...emptyForm,
+        ...initialData,
+        travelers: String(initialData.travelers ?? ""),
+        totalBudget: String(initialData.totalBudget ?? ""),
+        description: initialData.description ?? ""
+    };
+}
+
 function TripForm({
     initialData = null,
     onSubmitTrip,
     submitLabel = "Create Trip"
 }) {
-    const [formData, setFormData] = useState(emptyForm);
+    const [formData, setFormData] = useState(() =>
+        getInitialFormData(initialData)
+    );
     const [error, setError] = useState("");
-
-    useEffect(() => {
-        if (initialData) {
-            setFormData({
-                ...emptyForm,
-                ...initialData,
-                travelers: String(initialData.travelers),
-                totalBudget: String(initialData.totalBudget)
-            });
-        } else {
-            setFormData(emptyForm);
-        }
-
-        setError("");
-    }, [initialData]);
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -49,10 +50,13 @@ function TripForm({
     function handleSubmit(e) {
         e.preventDefault();
 
-        if (
-            formData.destination.trim() === "" ||
-            formData.startLocation.trim() === ""
-        ) {
+        const trimmedDestination = formData.destination.trim();
+        const trimmedStartLocation = formData.startLocation.trim();
+        const trimmedDescription = formData.description.trim();
+        const travelersCount = Number(formData.travelers);
+        const budgetAmount = Number(formData.totalBudget);
+
+        if (trimmedDestination === "" || trimmedStartLocation === "") {
             setError("Destination and start location are required");
             return;
         }
@@ -67,12 +71,12 @@ function TripForm({
             return;
         }
 
-        if (Number(formData.travelers) < 1) {
-            setError("Travelers must be at least 1");
+        if (!Number.isInteger(travelersCount) || travelersCount < 1) {
+            setError("Travelers must be a whole number of at least 1");
             return;
         }
 
-        if (Number(formData.totalBudget) <= 0) {
+        if (!Number.isFinite(budgetAmount) || budgetAmount <= 0) {
             setError("Total budget must be greater than 0");
             return;
         }
@@ -87,8 +91,11 @@ function TripForm({
         onSubmitTrip({
             ...formData,
             id: initialData ? initialData.id : Date.now(),
-            travelers: Number(formData.travelers),
-            totalBudget: Number(formData.totalBudget),
+            destination: trimmedDestination,
+            startLocation: trimmedStartLocation,
+            description: trimmedDescription,
+            travelers: travelersCount,
+            totalBudget: budgetAmount,
             days
         });
 
@@ -101,87 +108,122 @@ function TripForm({
 
     return (
         <form onSubmit={handleSubmit} className="trip-form">
-            <h2>{initialData ? "Edit Trip" : "Create New Trip"}</h2>
+            <h2>{initialData ? "Edit Trip Details" : "Create New Trip"}</h2>
 
-            <input
-                type="text"
-                name="destination"
-                placeholder="Destination"
-                value={formData.destination}
-                onChange={handleChange}
-                required
-            />
+            <div className="form-grid">
+                <div className="form-group">
+                    <label htmlFor="destination">Destination</label>
+                    <input
+                        id="destination"
+                        type="text"
+                        name="destination"
+                        placeholder="e.g. Goa, Manali, Jaipur"
+                        value={formData.destination}
+                        onChange={handleChange}
+                        required
+                    />
+                </div>
 
-            <input
-                type="text"
-                name="startLocation"
-                placeholder="Starting Location"
-                value={formData.startLocation}
-                onChange={handleChange}
-                required
-            />
+                <div className="form-group">
+                    <label htmlFor="startLocation">Starting Location</label>
+                    <input
+                        id="startLocation"
+                        type="text"
+                        name="startLocation"
+                        placeholder="e.g. Delhi, Agra, Mumbai"
+                        value={formData.startLocation}
+                        onChange={handleChange}
+                        required
+                    />
+                </div>
 
-            <label>Start Date</label>
-            <input
-                type="date"
-                name="startDate"
-                value={formData.startDate}
-                onChange={handleChange}
-                required
-            />
+                <div className="form-group">
+                    <label htmlFor="startDate">Start Date</label>
+                    <input
+                        id="startDate"
+                        type="date"
+                        name="startDate"
+                        value={formData.startDate}
+                        onChange={handleChange}
+                        required
+                    />
+                </div>
 
-            <label>End Date</label>
-            <input
-                type="date"
-                name="endDate"
-                value={formData.endDate}
-                onChange={handleChange}
-                min={formData.startDate}
-                required
-            />
+                <div className="form-group">
+                    <label htmlFor="endDate">End Date</label>
+                    <input
+                        id="endDate"
+                        type="date"
+                        name="endDate"
+                        value={formData.endDate}
+                        onChange={handleChange}
+                        min={formData.startDate}
+                        required
+                    />
+                </div>
 
-            <input
-                type="number"
-                name="travelers"
-                min="1"
-                placeholder="Number of Travelers"
-                value={formData.travelers}
-                onChange={handleChange}
-                required
-            />
+                <div className="form-group">
+                    <label htmlFor="travelers">Number of Travelers</label>
+                    <input
+                        id="travelers"
+                        type="number"
+                        name="travelers"
+                        min="1"
+                        step="1"
+                        placeholder="e.g. 2"
+                        value={formData.travelers}
+                        onChange={handleChange}
+                        required
+                    />
+                </div>
 
-            <input
-                type="number"
-                name="totalBudget"
-                min="1"
-                placeholder="Total Budget"
-                value={formData.totalBudget}
-                onChange={handleChange}
-                required
-            />
+                <div className="form-group">
+                    <label htmlFor="totalBudget">Total Budget (₹)</label>
+                    <input
+                        id="totalBudget"
+                        type="number"
+                        name="totalBudget"
+                        min="1"
+                        placeholder="e.g. 25000"
+                        value={formData.totalBudget}
+                        onChange={handleChange}
+                        required
+                    />
+                </div>
+            </div>
 
-            <select
-                name="preference"
-                value={formData.preference}
-                onChange={handleChange}
-            >
-                <option value="Adventure">Adventure</option>
-                <option value="Relaxed">Relaxed</option>
-                <option value="Culture">Culture</option>
-                <option value="Food">Food</option>
-                <option value="Budget-friendly">Budget-friendly</option>
-            </select>
+            <div className="form-group">
+                <label htmlFor="preference">Travel Preference</label>
+                <select
+                    id="preference"
+                    name="preference"
+                    value={formData.preference}
+                    onChange={handleChange}
+                >
+                    <option value="Adventure">Adventure</option>
+                    <option value="Relaxed">Relaxed</option>
+                    <option value="Culture">Culture</option>
+                    <option value="Food">Food</option>
+                    <option value="Budget-friendly">Budget-friendly</option>
+                </select>
+            </div>
 
-            <textarea
-                name="description"
-                placeholder="Trip Description (optional)"
-                value={formData.description}
-                onChange={handleChange}
-            />
+            <div className="form-group">
+                <label htmlFor="description">Trip Description (optional)</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    placeholder="Add notes, must-visit spots, or special plans..."
+                    value={formData.description}
+                    onChange={handleChange}
+                />
+            </div>
 
             {error && <p className="error-box">{error}</p>}
 
-            <button type="submit">{submitLabel}</button>
+            <button type="submit" className="btn btn-primary submit-btn">
+                {submitLabel}
+            </button>
         </form>
     );
 }

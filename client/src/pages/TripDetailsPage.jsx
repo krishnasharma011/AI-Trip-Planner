@@ -3,18 +3,31 @@ import { Link, useParams, useNavigate } from "react-router-dom";
 
 import { getBudgetRecommendation, generateBasicItinerary } from "../utils/tripPlanner";
 import ItineraryList from "../components/ItineraryList";
+import Loader from "../components/Loader";
+import ErrorBox from "../components/ErrorBox";
 
-function TripDetailsPage({ trips, onDeleteTrip }) {
+function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
     const { id } = useParams();
     const navigate = useNavigate();
+
+    if (isLoading) {
+        return <Loader message="Loading trip details..." />;
+    }
+
+    if (error) {
+        return <ErrorBox message={error} />;
+    }
 
     const trip = trips.find((t) => String(t.id) === id);
 
     if (!trip) {
         return (
-            <section>
+            <section className="not-found-card">
                 <h2>Trip not found</h2>
-                <Link to="/dashboard">Back to Dashboard</Link>
+                <p>This trip may have been deleted or the link is invalid.</p>
+                <Link to="/dashboard" className="btn btn-primary">
+                    Back to Dashboard
+                </Link>
             </section>
         );
     }
@@ -23,32 +36,55 @@ function TripDetailsPage({ trips, onDeleteTrip }) {
     const itinerary = generateBasicItinerary(trip);
 
     function handleDelete() {
-        onDeleteTrip(trip.id);
-        navigate("/dashboard");
+        const confirmed = window.confirm(
+            `Are you sure you want to delete your ${trip.destination} trip?`
+        );
+
+        if (confirmed) {
+            onDeleteTrip(trip.id);
+            navigate("/dashboard");
+        }
     }
 
     return (
         <section className="trip-details-page">
             <div className="trip-details-header">
-                <h1>{trip.destination} Trip</h1>
+                <div className="details-title-row">
+                    <div>
+                        <span className="trip-badge">{trip.preference}</span>
+                        <h1>{trip.destination} Trip</h1>
+                        <p className="trip-route">
+                            {trip.startLocation} → {trip.destination}
+                        </p>
+                    </div>
 
-                <p>
-                    {trip.startLocation} → {trip.destination}
-                </p>
+                    <Link to="/dashboard" className="back-link">
+                        ← Back to Dashboard
+                    </Link>
+                </div>
 
-                <p>
-                    {trip.startDate} to {trip.endDate}
-                </p>
+                <div className="details-meta-grid">
+                    <div className="meta-pill">
+                        <span>Dates</span>
+                        <strong>{trip.startDate} → {trip.endDate}</strong>
+                    </div>
+                    <div className="meta-pill">
+                        <span>Duration</span>
+                        <strong>{trip.days} {trip.days === 1 ? "Day" : "Days"}</strong>
+                    </div>
+                    <div className="meta-pill">
+                        <span>Travelers</span>
+                        <strong>{trip.travelers}</strong>
+                    </div>
+                    <div className="meta-pill">
+                        <span>Total Budget</span>
+                        <strong>₹{Number(trip.totalBudget).toLocaleString("en-IN")}</strong>
+                    </div>
+                </div>
 
-                <p>Travelers: {trip.travelers}</p>
-
-                <p>Duration: {trip.days} days</p>
-
-                <p>Total Budget: ₹{trip.totalBudget}</p>
-
-                <p>Preference: {trip.preference}</p>
-
-                <p>{trip.description}</p>
+                {trip.description && (
+                    <p className="trip-description">{trip.description}</p>
+                )}
             </div>
 
             <div className="budget-card">
@@ -59,9 +95,9 @@ function TripDetailsPage({ trips, onDeleteTrip }) {
                     <strong>{budgetInfo.tier}</strong>
                 </div>
 
-                <p>
-                    Per Person / Per Day: ₹
-                    {budgetInfo.perPersonPerDay}
+                <p className="per-person-cost">
+                    Per Person / Per Day:{" "}
+                    <strong>₹{budgetInfo.perPersonPerDay.toLocaleString("en-IN")}</strong>
                 </p>
 
                 <div className="budget-breakdown">
@@ -72,14 +108,14 @@ function TripDetailsPage({ trips, onDeleteTrip }) {
                                 className="budget-item"
                             >
                                 <span>{category}</span>
-                                <strong>₹{amount}</strong>
+                                <strong>₹{Number(amount).toLocaleString("en-IN")}</strong>
                             </div>
                         )
                     )}
                 </div>
 
                 <p className="budget-tip">
-                    Tip: {budgetInfo.tip}
+                    <strong>Recommendation:</strong> {budgetInfo.tip}
                 </p>
             </div>
 
@@ -101,7 +137,7 @@ function TripDetailsPage({ trips, onDeleteTrip }) {
                     Delete Trip
                 </button>
 
-                <Link to="/dashboard">
+                <Link to="/dashboard" className="back-link">
                     Back to Dashboard
                 </Link>
             </div>

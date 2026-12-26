@@ -1,8 +1,22 @@
+
+import { NavLink } from "react-router-dom";
+
 function Navbar() {
     return (
         <nav className="navbar">
-            <h1>WanderPlan AI</h1>
-            <span>Smart Trip Planner</span>
+            <NavLink to="/" className="brand">
+                AI Trip Planner
+            </NavLink>
+
+            <div className="nav-links">
+                <NavLink to="/dashboard">
+                    Dashboard
+                </NavLink>
+
+                <NavLink to="/create">
+                    + Plan Trip
+                </NavLink>
+            </div>
         </nav>
     );
 }

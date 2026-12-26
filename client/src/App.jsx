@@ -1,9 +1,7 @@
+
 import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
-import TripCard from "./components/TripCard";
-import TripForm from "./components/TripForm";
-import Loader from "./components/Loader";
-import ErrorBox from "./components/ErrorBox";
+import AppRoutes from "./routes/AppRoutes";
 
 const initialTrips = [
   {
@@ -91,54 +89,20 @@ function App() {
     setTrips((prev) => prev.filter((trip) => trip.id !== id));
   }
 
-  const filteredTrips = trips.filter((trip) =>
-    trip.destination.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
   return (
     <>
       <Navbar />
 
-      <main>
-        <section className="hero">
-          <h1>Plan Your Next Adventure</h1>
-          <p>Create and manage your personalized trips.</p>
-        </section>
-
-        <TripForm onAddTrip={handleAddTrip} />
-
-        <ErrorBox message={error} />
-
-        <section className="my-trips">
-          <h2>My Trips ({trips.length})</h2>
-
-          {isLoading ? (
-            <Loader message="Loading your trips..." />
-          ) : (
-            <>
-              <input
-                type="text"
-                placeholder="Search destination..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-
-              <div className="trip-list">
-                {filteredTrips.length > 0 ? (
-                  filteredTrips.map((trip) => (
-                    <TripCard
-                      key={trip.id}
-                      trip={trip}
-                      onDelete={handleDeleteTrip}
-                    />
-                  ))
-                ) : (
-                  <p>No trips found.</p>
-                )}
-              </div>
-            </>
-          )}
-        </section>
+      <main className="container">
+        <AppRoutes
+          trips={trips}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          onDeleteTrip={handleDeleteTrip}
+          onAddTrip={handleAddTrip}
+          isLoading={isLoading}
+          error={error}
+        />
       </main>
     </>
   );

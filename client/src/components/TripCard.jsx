@@ -1,4 +1,6 @@
 
+import { Link } from "react-router-dom";
+
 function TripCard({ trip, onDelete }) {
     const {
         id,
@@ -30,6 +32,13 @@ function TripCard({ trip, onDelete }) {
             </p>
 
             {description && <p>{description}</p>}
+
+            <Link
+                to={`/trips/${id}`}
+                className="details-link"
+            >
+                View Details
+            </Link>
 
             <button onClick={() => onDelete(id)}>
                 Delete Trip

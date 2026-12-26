@@ -4,6 +4,8 @@ import { Routes, Route } from "react-router-dom";
 import LandingPage from "../pages/LandingPage";
 import DashboardPage from "../pages/DashboardPage";
 import CreateTripPage from "../pages/CreateTripPage";
+import TripDetailsPage from "../pages/TripDetailsPage";
+import EditTripPage from "../pages/EditTripPage";
 
 function AppRoutes({
     trips,
@@ -11,6 +13,7 @@ function AppRoutes({
     setSearchQuery,
     onDeleteTrip,
     onAddTrip,
+    onUpdateTrip,
     isLoading,
     error,
 }) {
@@ -40,6 +43,26 @@ function AppRoutes({
                 element={
                     <CreateTripPage
                         onAddTrip={onAddTrip}
+                    />
+                }
+            />
+
+            <Route
+                path="/trips/:id"
+                element={
+                    <TripDetailsPage
+                        trips={trips}
+                        onDeleteTrip={onDeleteTrip}
+                    />
+                }
+            />
+
+            <Route
+                path="/trips/:id/edit"
+                element={
+                    <EditTripPage
+                        trips={trips}
+                        onUpdateTrip={onUpdateTrip}
                     />
                 }
             />

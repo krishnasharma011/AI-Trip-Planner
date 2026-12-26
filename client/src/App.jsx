@@ -81,12 +81,27 @@ function App() {
     }
   }, [trips, isLoading]);
 
+  // Add a new trip
   function handleAddTrip(newTrip) {
     setTrips((prev) => [newTrip, ...prev]);
   }
 
+  // Delete an existing trip
   function handleDeleteTrip(id) {
-    setTrips((prev) => prev.filter((trip) => trip.id !== id));
+    setTrips((prev) =>
+      prev.filter((trip) => String(trip.id) !== String(id))
+    );
+  }
+
+  // Update an existing trip
+  function handleUpdateTrip(updatedTrip) {
+    setTrips((prevTrips) =>
+      prevTrips.map((trip) =>
+        String(trip.id) === String(updatedTrip.id)
+          ? updatedTrip
+          : trip
+      )
+    );
   }
 
   return (
@@ -100,6 +115,7 @@ function App() {
           setSearchQuery={setSearchQuery}
           onDeleteTrip={handleDeleteTrip}
           onAddTrip={handleAddTrip}
+          onUpdateTrip={handleUpdateTrip}
           isLoading={isLoading}
           error={error}
         />

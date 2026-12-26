@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const emptyForm = {
     destination: "",
@@ -12,9 +12,26 @@ const emptyForm = {
     description: ""
 };
 
-function TripForm({ onAddTrip }) {
+function TripForm({
+    initialData = null,
+    onSubmitTrip,
+    submitLabel = "Create Trip"
+}) {
     const [formData, setFormData] = useState(emptyForm);
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (initialData) {
+            setFormData({
+                ...emptyForm,
+                ...initialData,
+                travelers: String(initialData.travelers),
+                totalBudget: String(initialData.totalBudget)
+            });
+        } else {
+            setFormData(emptyForm);
+        }
+    }, [initialData]);
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -63,22 +80,25 @@ function TripForm({ onAddTrip }) {
             diffMs / (1000 * 60 * 60 * 24)
         ) + 1;
 
-        onAddTrip({
-            id: Date.now(),
+        onSubmitTrip({
             ...formData,
+            id: initialData ? initialData.id : Date.now(),
             travelers: Number(formData.travelers),
             totalBudget: Number(formData.totalBudget),
             days
         });
 
         setError("");
-        setFormData(emptyForm);
+
+        if (!initialData) {
+            setFormData(emptyForm);
+        }
     }
 
     return (
         <form onSubmit={handleSubmit} className="trip-form">
 
-            <h2>Create New Trip</h2>
+            <h2>{initialData ? "Edit Trip" : "Create New Trip"}</h2>
 
             <input
                 type="text"
@@ -151,7 +171,7 @@ function TripForm({ onAddTrip }) {
 
             {error && <p className="error-msg">{error}</p>}
 
-            <button type="submit">Create Trip</button>
+            <button type="submit">{submitLabel}</button>
 
         </form>
     );

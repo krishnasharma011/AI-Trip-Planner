@@ -1,4 +1,5 @@
 
+import { connectDB } from "./config/db.js";
 import "dotenv/config";
 
 import express from "express";
@@ -40,6 +41,12 @@ app.use("/api/trips", tripRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-});
+async function startServer() {
+    await connectDB();
+
+    app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+    });
+}
+
+startServer();

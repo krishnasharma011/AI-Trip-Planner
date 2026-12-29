@@ -1,12 +1,11 @@
 
+import mongoose from "mongoose";
+import Trip from "../models/Trip.js";
+
 import {
     getBudgetRecommendation,
     generateBasicItinerary,
 } from "../utils/tripPlanner.js";
-
-// Temporary in-memory storage.
-// Step 9 will replace this with MongoDB + Mongoose.
-let trips = [];
 
 function calculateDays(startDate, endDate) {
     const start = new Date(startDate);
@@ -30,172 +29,228 @@ function calculateDays(startDate, endDate) {
 }
 
 // 1. GET ALL TRIPS
-export async function getAllTrips(req, res) {
-    const { destination } = req.query;
+export async function getAllTrips(req, res, next) {
+    try {
+        const { destination } = req.query;
 
-    let result = trips;
+        const filter = {};
 
-    if (destination) {
-        result = trips.filter((trip) =>
-            trip.destination
-                .toLowerCase()
-                .includes(destination.toLowerCase())
-        );
+        if (destination?.trim()) {
+            filter.destination = {
+                $regex: destination.trim(),
+                $options: "i",
+            };
+        }
+
+        const trips = await Trip.find(filter).sort({
+            createdAt: -1,
+        });
+
+        return res.status(200).json(trips);
+    } catch (error) {
+        next(error);
     }
-
-    return res.status(200).json(result);
 }
 
 // 2. GET TRIP BY ID
-export async function getTripById(req, res) {
-    const trip = trips.find(
-        (trip) => trip.id === req.params.id
-    );
+export async function getTripById(req, res, next) {
+    try {
+        const { id } = req.params;
 
-    if (!trip) {
-        return res.status(404).json({
-            message: "Trip not found",
-        });
-    }
-
-    return res.status(200).json(trip);
-}
-
-// 3. CREATE TRIP
-export async function createTrip(req, res) {
-    const {
-        destination,
-        startLocation,
-        startDate,
-        endDate,
-        travelers,
-        totalBudget,
-        preference = "Relaxed",
-    } = req.body;
-
-    const days = calculateDays(startDate, endDate);
-
-    const newTrip = {
-        id: String(Date.now()),
-        destination: destination.trim(),
-        startLocation: startLocation.trim(),
-        startDate,
-        endDate,
-        travelers: Number(travelers),
-        totalBudget: Number(totalBudget),
-        preference: preference.trim(),
-        days,
-    };
-
-    newTrip.budgetRecommendation =
-        getBudgetRecommendation(newTrip);
-
-    newTrip.itinerary =
-        generateBasicItinerary(newTrip);
-
-    trips.unshift(newTrip);
-
-    return res.status(201).json(newTrip);
-}
-
-// 4. UPDATE TRIP
-export async function updateTrip(req, res) {
-    const index = trips.findIndex(
-        (trip) => trip.id === req.params.id
-    );
-
-    if (index === -1) {
-        return res.status(404).json({
-            message: "Trip not found",
-        });
-    }
-
-    const {
-        destination,
-        startLocation,
-        startDate,
-        endDate,
-        travelers,
-        totalBudget,
-        preference = "Relaxed",
-    } = req.body;
-
-    const days = calculateDays(startDate, endDate);
-
-    const updatedTrip = {
-        id: trips[index].id,
-        destination: destination.trim(),
-        startLocation: startLocation.trim(),
-        startDate,
-        endDate,
-        travelers: Number(travelers),
-        totalBudget: Number(totalBudget),
-        preference: preference.trim(),
-        days,
-    };
-
-    updatedTrip.budgetRecommendation =
-        getBudgetRecommendation(updatedTrip);
-
-    updatedTrip.itinerary =
-        generateBasicItinerary(updatedTrip);
-
-    trips[index] = updatedTrip;
-
-    return res.status(200).json(updatedTrip);
-}
-
-// 5. DELETE TRIP
-export async function deleteTrip(req, res) {
-    const trip = trips.find(
-        (trip) => trip.id === req.params.id
-    );
-
-    if (!trip) {
-        return res.status(404).json({
-            message: "Trip not found",
-        });
-    }
-
-    trips = trips.filter(
-        (trip) => trip.id !== req.params.id
-    );
-
-    return res.status(200).json({
-        message: "Trip deleted successfully",
-    });
-}
-
-// 6. GENERATE / REGENERATE ITINERARY
-export async function generateTripItinerary(req, res) {
-    const trip = trips.find(
-        (trip) => trip.id === req.params.id
-    );
-
-    if (!trip) {
-        return res.status(404).json({
-            message: "Trip not found",
-        });
-    }
-
-    if (req.body.preference !== undefined) {
-        if (
-            typeof req.body.preference !== "string" ||
-            req.body.preference.trim() === ""
-        ) {
+        if (!mongoose.isValidObjectId(id)) {
             return res.status(400).json({
-                message: "Preference must be a non-empty string",
+                message: "Invalid trip ID",
             });
         }
 
-        trip.preference = req.body.preference.trim();
+        const trip = await Trip.findById(id);
+
+        if (!trip) {
+            return res.status(404).json({
+                message: "Trip not found",
+            });
+        }
+
+        return res.status(200).json(trip);
+    } catch (error) {
+        next(error);
     }
+}
 
-    trip.budgetRecommendation =
-        getBudgetRecommendation(trip);
+// 3. CREATE TRIP
+export async function createTrip(req, res, next) {
+    try {
+        const {
+            destination,
+            startLocation,
+            startDate,
+            endDate,
+            travelers,
+            totalBudget,
+            preference = "Relaxed",
+            description = "",
+        } = req.body;
 
-    trip.itinerary =
-        generateBasicItinerary(trip);
+        const days = calculateDays(startDate, endDate);
 
-    return res.status(200).json(trip);
+        const newTrip = {
+            destination: destination.trim(),
+            startLocation: startLocation.trim(),
+            startDate,
+            endDate,
+            travelers: Number(travelers),
+            totalBudget: Number(totalBudget),
+            preference: preference.trim(),
+            description: description.trim(),
+            days,
+        };
+
+        newTrip.budgetRecommendation =
+            getBudgetRecommendation(newTrip);
+
+        newTrip.itinerary =
+            generateBasicItinerary(newTrip);
+
+        const savedTrip = await Trip.create(newTrip);
+
+        return res.status(201).json(savedTrip);
+    } catch (error) {
+        next(error);
+    }
+}
+
+// 4. UPDATE TRIP
+export async function updateTrip(req, res, next) {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                message: "Invalid trip ID",
+            });
+        }
+
+        const {
+            destination,
+            startLocation,
+            startDate,
+            endDate,
+            travelers,
+            totalBudget,
+            preference = "Relaxed",
+            description = "",
+        } = req.body;
+
+        const days = calculateDays(startDate, endDate);
+
+        const updatedTrip = {
+            destination: destination.trim(),
+            startLocation: startLocation.trim(),
+            startDate,
+            endDate,
+            travelers: Number(travelers),
+            totalBudget: Number(totalBudget),
+            preference: preference.trim(),
+            description: description.trim(),
+            days,
+        };
+
+        updatedTrip.budgetRecommendation =
+            getBudgetRecommendation(updatedTrip);
+
+        updatedTrip.itinerary =
+            generateBasicItinerary(updatedTrip);
+
+        const trip = await Trip.findByIdAndUpdate(
+            id,
+            updatedTrip,
+            {
+                new: true,
+                runValidators: true,
+            }
+        );
+
+        if (!trip) {
+            return res.status(404).json({
+                message: "Trip not found",
+            });
+        }
+
+        return res.status(200).json(trip);
+    } catch (error) {
+        next(error);
+    }
+}
+
+// 5. DELETE TRIP
+export async function deleteTrip(req, res, next) {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                message: "Invalid trip ID",
+            });
+        }
+
+        const trip = await Trip.findByIdAndDelete(id);
+
+        if (!trip) {
+            return res.status(404).json({
+                message: "Trip not found",
+            });
+        }
+
+        return res.status(200).json({
+            message: "Trip deleted successfully",
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// 6. GENERATE / REGENERATE ITINERARY
+export async function generateTripItinerary(req, res, next) {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                message: "Invalid trip ID",
+            });
+        }
+
+        const trip = await Trip.findById(id);
+
+        if (!trip) {
+            return res.status(404).json({
+                message: "Trip not found",
+            });
+        }
+
+        if (req.body.preference !== undefined) {
+            if (
+                typeof req.body.preference !== "string" ||
+                req.body.preference.trim() === ""
+            ) {
+                return res.status(400).json({
+                    message: "Preference must be a non-empty string",
+                });
+            }
+
+            trip.preference = req.body.preference.trim();
+        }
+
+        trip.budgetRecommendation =
+            getBudgetRecommendation(trip);
+
+        trip.itinerary =
+            generateBasicItinerary(trip);
+
+        await trip.save();
+
+        return res.status(200).json(trip);
+    } catch (error) {
+        next(error);
+    }
 }

@@ -10,7 +10,15 @@ export function notFound(req, res, next) {
 }
 
 export function errorHandler(err, req, res, next) {
-    const status = err.statusCode || 500;
+    let status = err.statusCode || 500;
+
+    // Mongoose validation errors
+    if (
+        err.name === "ValidationError" ||
+        err.name === "CastError"
+    ) {
+        status = 400;
+    }
 
     res.status(status).json({
         message: err.message || "Internal Server Error",

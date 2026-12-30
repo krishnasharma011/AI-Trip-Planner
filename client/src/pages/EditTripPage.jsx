@@ -34,8 +34,8 @@ function EditTripPage({ trips, onUpdateTrip, isLoading, error }) {
         );
     }
 
-    function handleUpdate(updatedTrip) {
-        onUpdateTrip(updatedTrip);
+    async function handleUpdate(updatedTrip) {
+        await onUpdateTrip(updatedTrip);
         navigate(`/trips/${id}`);
     }
 

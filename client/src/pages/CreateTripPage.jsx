@@ -5,8 +5,8 @@ import TripForm from "../components/TripForm";
 function CreateTripPage({ onAddTrip }) {
     const navigate = useNavigate();
 
-    function handleCreate(newTrip) {
-        onAddTrip(newTrip);
+    async function handleCreate(newTrip) {
+        await onAddTrip(newTrip);
         navigate("/dashboard");
     }
 

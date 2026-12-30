@@ -14,6 +14,7 @@ function AppRoutes({
     onDeleteTrip,
     onAddTrip,
     onUpdateTrip,
+    onRegenerateItinerary,
     isLoading,
     error,
 }) {
@@ -53,6 +54,7 @@ function AppRoutes({
                     <TripDetailsPage
                         trips={trips}
                         onDeleteTrip={onDeleteTrip}
+                        onRegenerateItinerary={onRegenerateItinerary}
                         isLoading={isLoading}
                         error={error}
                     />

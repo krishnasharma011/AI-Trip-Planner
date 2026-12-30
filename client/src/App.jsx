@@ -3,44 +3,13 @@ import { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import AppRoutes from "./routes/AppRoutes";
 
-const initialTrips = [
-  {
-    id: 1,
-    destination: "Goa",
-    startLocation: "Agra",
-    startDate: "2027-01-10",
-    endDate: "2027-01-14",
-    travelers: 2,
-    totalBudget: 20000,
-    preference: "Relaxed",
-    description: "Beach vacation",
-    days: 5
-  },
-  {
-    id: 2,
-    destination: "Manali",
-    startLocation: "Delhi",
-    startDate: "2027-02-10",
-    endDate: "2027-02-14",
-    travelers: 2,
-    totalBudget: 30000,
-    preference: "Adventure",
-    description: "Mountain adventure",
-    days: 5
-  },
-  {
-    id: 3,
-    destination: "Jaipur",
-    startLocation: "Agra",
-    startDate: "2027-03-01",
-    endDate: "2027-03-03",
-    travelers: 3,
-    totalBudget: 15000,
-    preference: "Culture",
-    description: "Explore historical places",
-    days: 3
-  }
-];
+import {
+  getTrips,
+  createTrip,
+  updateTrip,
+  deleteTrip,
+  regenerateItinerary,
+} from "./services/tripService";
 
 function App() {
   const [trips, setTrips] = useState([]);
@@ -48,66 +17,128 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Effect 1: Load trips from localStorage
+  // Effect 1: Load all trips from MongoDB once
   useEffect(() => {
-    const timer = setTimeout(() => {
+    let isActive = true;
+
+    async function loadTrips() {
       try {
-        const saved = localStorage.getItem("wanderplan_trips");
+        setIsLoading(true);
+        setError("");
 
-        if (saved) {
-          const parsedTrips = JSON.parse(saved);
+        const data = await getTrips();
 
-          if (Array.isArray(parsedTrips)) {
-            setTrips(parsedTrips);
-          } else {
-            setTrips(initialTrips);
-          }
-        } else {
-          setTrips(initialTrips);
+        if (isActive) {
+          setTrips(data);
         }
-      } catch {
-        setError("Could not load saved trips.");
+      } catch (err) {
+        if (isActive) {
+          setError(err.message || "Could not load trips.");
+        }
       } finally {
-        setIsLoading(false);
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
-    }, 600);
+    }
 
-    return () => clearTimeout(timer);
+    loadTrips();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
-  // Effect 2: Save trips and update browser title
+
+  // Effect 2: Update browser title
   useEffect(() => {
     if (!isLoading) {
-      localStorage.setItem(
-        "wanderplan_trips",
-        JSON.stringify(trips)
-      );
-
       document.title = `WanderPlan (${trips.length} Trips)`;
     }
   }, [trips, isLoading]);
 
-  // Add a new trip
-  function handleAddTrip(newTrip) {
-    setTrips((prev) => [newTrip, ...prev]);
+  // Add a new trip through backend API
+  async function handleAddTrip(newTrip) {
+    try {
+      setError("");
+
+      const createdTrip = await createTrip(newTrip);
+
+      setTrips((prevTrips) => [createdTrip, ...prevTrips]);
+
+      return createdTrip;
+    } catch (err) {
+      setError(err.message || "Could not create trip.");
+      throw err;
+    }
   }
 
-  // Delete an existing trip
-  function handleDeleteTrip(id) {
-    setTrips((prev) =>
-      prev.filter((trip) => String(trip.id) !== String(id))
-    );
+  // Delete a trip through backend API
+  async function handleDeleteTrip(id) {
+    try {
+      setError("");
+
+      await deleteTrip(id);
+
+      setTrips((prevTrips) =>
+        prevTrips.filter(
+          (trip) => String(trip.id) !== String(id)
+        )
+      );
+    } catch (err) {
+      setError(err.message || "Could not delete trip.");
+      throw err;
+    }
   }
 
-  // Update an existing trip
-  function handleUpdateTrip(updatedTrip) {
-    setTrips((prevTrips) =>
-      prevTrips.map((trip) =>
-        String(trip.id) === String(updatedTrip.id)
-          ? updatedTrip
-          : trip
-      )
-    );
+  // Update a trip through backend API
+  async function handleUpdateTrip(updatedTrip) {
+    try {
+      setError("");
+
+      const savedTrip = await updateTrip(
+        updatedTrip.id,
+        updatedTrip
+      );
+
+      setTrips((prevTrips) =>
+        prevTrips.map((trip) =>
+          String(trip.id) === String(savedTrip.id)
+            ? savedTrip
+            : trip
+        )
+      );
+
+      return savedTrip;
+    } catch (err) {
+      setError(err.message || "Could not update trip.");
+      throw err;
+    }
+  }
+
+  // Regenerate itinerary through backend API
+  async function handleRegenerateItinerary(id, preference) {
+    try {
+      setError("");
+
+      const updatedTrip = await regenerateItinerary(
+        id,
+        preference
+      );
+
+      setTrips((prevTrips) =>
+        prevTrips.map((trip) =>
+          String(trip.id) === String(updatedTrip.id)
+            ? updatedTrip
+            : trip
+        )
+      );
+
+      return updatedTrip;
+    } catch (err) {
+      setError(err.message || "Could not regenerate itinerary.");
+      throw err;
+    }
   }
 
   return (
@@ -122,6 +153,7 @@ function App() {
           onDeleteTrip={handleDeleteTrip}
           onAddTrip={handleAddTrip}
           onUpdateTrip={handleUpdateTrip}
+          onRegenerateItinerary={handleRegenerateItinerary}
           isLoading={isLoading}
           error={error}
         />

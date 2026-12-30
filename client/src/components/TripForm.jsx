@@ -34,7 +34,9 @@ function TripForm({
     const [formData, setFormData] = useState(() =>
         getInitialFormData(initialData)
     );
+
     const [error, setError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     function handleChange(e) {
         const { name, value } = e.target;
@@ -47,12 +49,15 @@ function TripForm({
         setError("");
     }
 
-    function handleSubmit(e) {
+    async function handleSubmit(e) {
         e.preventDefault();
+
+        if (isSubmitting) return;
 
         const trimmedDestination = formData.destination.trim();
         const trimmedStartLocation = formData.startLocation.trim();
         const trimmedDescription = formData.description.trim();
+
         const travelersCount = Number(formData.travelers);
         const budgetAmount = Number(formData.totalBudget);
 
@@ -88,21 +93,30 @@ function TripForm({
         const days =
             Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
 
-        onSubmitTrip({
+        const tripData = {
             ...formData,
-            id: initialData ? initialData.id : Date.now(),
+            id: initialData ? initialData.id : undefined,
             destination: trimmedDestination,
             startLocation: trimmedStartLocation,
             description: trimmedDescription,
             travelers: travelersCount,
             totalBudget: budgetAmount,
             days
-        });
+        };
 
         setError("");
+        setIsSubmitting(true);
 
-        if (!initialData) {
-            setFormData(emptyForm);
+        try {
+            await onSubmitTrip(tripData);
+
+            if (!initialData) {
+                setFormData({ ...emptyForm });
+            }
+        } catch (err) {
+            setError(err.message || "Could not save trip. Please try again.");
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -121,6 +135,7 @@ function TripForm({
                         value={formData.destination}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -134,6 +149,7 @@ function TripForm({
                         value={formData.startLocation}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -146,6 +162,7 @@ function TripForm({
                         value={formData.startDate}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -159,6 +176,7 @@ function TripForm({
                         onChange={handleChange}
                         min={formData.startDate}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -174,6 +192,7 @@ function TripForm({
                         value={formData.travelers}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
 
@@ -188,6 +207,7 @@ function TripForm({
                         value={formData.totalBudget}
                         onChange={handleChange}
                         required
+                        disabled={isSubmitting}
                     />
                 </div>
             </div>
@@ -199,6 +219,7 @@ function TripForm({
                     name="preference"
                     value={formData.preference}
                     onChange={handleChange}
+                    disabled={isSubmitting}
                 >
                     <option value="Adventure">Adventure</option>
                     <option value="Relaxed">Relaxed</option>
@@ -216,17 +237,21 @@ function TripForm({
                     placeholder="Add notes, must-visit spots, or special plans..."
                     value={formData.description}
                     onChange={handleChange}
+                    disabled={isSubmitting}
                 />
             </div>
 
             {error && <p className="error-box">{error}</p>}
 
-            <button type="submit" className="btn btn-primary submit-btn">
-                {submitLabel}
+            <button
+                type="submit"
+                className="btn btn-primary submit-btn"
+                disabled={isSubmitting}
+            >
+                {isSubmitting ? "Saving..." : submitLabel}
             </button>
         </form>
     );
 }
 
 export default TripForm;
-

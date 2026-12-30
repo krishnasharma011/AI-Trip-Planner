@@ -1,14 +1,28 @@
 
 import { Link, useParams, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
-import { getBudgetRecommendation, generateBasicItinerary } from "../utils/tripPlanner";
+import {
+    getBudgetRecommendation,
+    generateBasicItinerary,
+} from "../utils/tripPlanner";
+
 import ItineraryList from "../components/ItineraryList";
 import Loader from "../components/Loader";
 import ErrorBox from "../components/ErrorBox";
 
-function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
+function TripDetailsPage({
+    trips,
+    onDeleteTrip,
+    onRegenerateItinerary,
+    isLoading,
+    error,
+}) {
     const { id } = useParams();
     const navigate = useNavigate();
+
+    const [isRegenerating, setIsRegenerating] = useState(false);
+    const [regenerationError, setRegenerationError] = useState("");
 
     if (isLoading) {
         return <Loader message="Loading trip details..." />;
@@ -25,6 +39,7 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
             <section className="not-found-card">
                 <h2>Trip not found</h2>
                 <p>This trip may have been deleted or the link is invalid.</p>
+
                 <Link to="/dashboard" className="btn btn-primary">
                     Back to Dashboard
                 </Link>
@@ -32,17 +47,39 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
         );
     }
 
-    const budgetInfo = getBudgetRecommendation(trip);
-    const itinerary = generateBasicItinerary(trip);
+    const budgetInfo =
+        trip.budgetRecommendation || getBudgetRecommendation(trip);
 
-    function handleDelete() {
+    const itinerary =
+        trip.itinerary || generateBasicItinerary(trip);
+
+    async function handleDelete() {
         const confirmed = window.confirm(
             `Are you sure you want to delete your ${trip.destination} trip?`
         );
 
         if (confirmed) {
-            onDeleteTrip(trip.id);
-            navigate("/dashboard");
+            try {
+                await onDeleteTrip(trip.id);
+                navigate("/dashboard");
+            } catch {
+                // Error is handled in App.jsx
+            }
+        }
+    }
+
+    async function handleRegenerateItinerary() {
+        try {
+            setIsRegenerating(true);
+            setRegenerationError("");
+
+            await onRegenerateItinerary(trip.id, trip.preference);
+        } catch (err) {
+            setRegenerationError(
+                err.message || "Could not regenerate itinerary."
+            );
+        } finally {
+            setIsRegenerating(false);
         }
     }
 
@@ -52,7 +89,9 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
                 <div className="details-title-row">
                     <div>
                         <span className="trip-badge">{trip.preference}</span>
+
                         <h1>{trip.destination} Trip</h1>
+
                         <p className="trip-route">
                             {trip.startLocation} → {trip.destination}
                         </p>
@@ -66,19 +105,28 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
                 <div className="details-meta-grid">
                     <div className="meta-pill">
                         <span>Dates</span>
-                        <strong>{trip.startDate} → {trip.endDate}</strong>
+                        <strong>
+                            {trip.startDate} → {trip.endDate}
+                        </strong>
                     </div>
+
                     <div className="meta-pill">
                         <span>Duration</span>
-                        <strong>{trip.days} {trip.days === 1 ? "Day" : "Days"}</strong>
+                        <strong>
+                            {trip.days} {trip.days === 1 ? "Day" : "Days"}
+                        </strong>
                     </div>
+
                     <div className="meta-pill">
                         <span>Travelers</span>
                         <strong>{trip.travelers}</strong>
                     </div>
+
                     <div className="meta-pill">
                         <span>Total Budget</span>
-                        <strong>₹{Number(trip.totalBudget).toLocaleString("en-IN")}</strong>
+                        <strong>
+                            ₹{Number(trip.totalBudget).toLocaleString("en-IN")}
+                        </strong>
                     </div>
                 </div>
 
@@ -97,18 +145,20 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
 
                 <p className="per-person-cost">
                     Per Person / Per Day:{" "}
-                    <strong>₹{budgetInfo.perPersonPerDay.toLocaleString("en-IN")}</strong>
+                    <strong>
+                        ₹{budgetInfo.perPersonPerDay.toLocaleString("en-IN")}
+                    </strong>
                 </p>
 
                 <div className="budget-breakdown">
                     {Object.entries(budgetInfo.breakdown).map(
                         ([category, amount]) => (
-                            <div
-                                key={category}
-                                className="budget-item"
-                            >
+                            <div key={category} className="budget-item">
                                 <span>{category}</span>
-                                <strong>₹{Number(amount).toLocaleString("en-IN")}</strong>
+
+                                <strong>
+                                    ₹{Number(amount).toLocaleString("en-IN")}
+                                </strong>
                             </div>
                         )
                     )}
@@ -118,6 +168,23 @@ function TripDetailsPage({ trips, onDeleteTrip, isLoading, error }) {
                     <strong>Recommendation:</strong> {budgetInfo.tip}
                 </p>
             </div>
+
+            <div className="itinerary-actions">
+                <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={handleRegenerateItinerary}
+                    disabled={isRegenerating}
+                >
+                    {isRegenerating
+                        ? "Regenerating..."
+                        : "Regenerate Itinerary"}
+                </button>
+            </div>
+
+            {regenerationError && (
+                <ErrorBox message={regenerationError} />
+            )}
 
             <ItineraryList itinerary={itinerary} />
 
